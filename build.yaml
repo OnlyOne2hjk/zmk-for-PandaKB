@@ -51,3 +51,9 @@ include:
     shield: Corne_R Nice_view_config nice_view_custom
     artifact-name: Corne_right_nice_view_rc
     cmake-args: -DCONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y
+
+    - board: nice_nano_v2
+    shield: Corne_R Nice_view_config nice_view_custom
+    artifact-name: Corne_right_debug
+    snippet: zmk-usb-logging
+    cmake-args: -DCONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y -DCONFIG_LOG_PROCESS_THREAD_STARTUP_DELAY_MS=8000
