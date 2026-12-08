@@ -46,3 +46,8 @@ include:
  
   - board: nice_nano_v2
     shield: settings_reset
+
+  - board: nice_nano_v2
+    shield: Corne_R Nice_view_config nice_view_custom
+    artifact-name: Corne_right_nice_view_rc
+    cmake-args: -DCONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y
