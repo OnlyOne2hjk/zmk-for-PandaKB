@@ -43,6 +43,9 @@ manifest:
     - name: nice-view-battery
       remote: infely
       revision: main
+    - name: zmk-central-states-relay
+      url: https://github.com/ArtemYurov/zmk-central-states-relay
+      revision: main
     - name: zmk-dongle-screen
       remote: penguinchat
       revision: Penguinchat-patch-1
