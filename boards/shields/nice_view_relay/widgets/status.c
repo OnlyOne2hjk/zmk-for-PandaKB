@@ -295,9 +295,6 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
     widget->state.selected_endpoint.transport = ZMK_TRANSPORT_BLE;
     draw_middle(widget->obj, widget->cbuf2, &widget->state);
     draw_bottom(widget->obj, widget->cbuf3, &widget->state);
-    widget_output_status_init();
-    widget_layer_status_init();
-    widget_wpm_status_init();
 
     return 0;
 }
