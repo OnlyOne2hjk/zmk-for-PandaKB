@@ -1,3 +1,6 @@
 build:
+  cmake: modules/zmk-central-states-relay
+  kconfig: modules/zmk-central-states-relay/Kconfig
   settings:
     board_root: .
+    dts_root: modules/zmk-central-states-relay
