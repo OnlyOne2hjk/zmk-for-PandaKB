@@ -20,8 +20,10 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/wpm_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
+#include <zmk/events/split_peripheral_status_changed.h>
 #include <zmk/usb.h>
 #include <zmk/ble.h>
+#include <zmk/split/bluetooth/peripheral.h>
 #include <zmk/endpoints.h>
 #include <zmk/keymap.h>
 #include <zmk/split/central-states/cache.h>
@@ -67,27 +69,9 @@ static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_st
     // Draw battery
     draw_battery(canvas, state);
 
-    // Draw output status
-    char output_text[10] = {};
-
-    switch (state->selected_endpoint.transport) {
-    case ZMK_TRANSPORT_USB:
-        strcat(output_text, LV_SYMBOL_USB);
-        break;
-    case ZMK_TRANSPORT_BLE:
-        if (state->active_profile_bonded) {
-            if (state->active_profile_connected) {
-                strcat(output_text, LV_SYMBOL_WIFI);
-            } else {
-                strcat(output_text, LV_SYMBOL_CLOSE);
-            }
-        } else {
-            strcat(output_text, LV_SYMBOL_SETTINGS);
-        }
-        break;
-    }
-
-    lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_dsc, output_text);
+    // Show this half's wireless link to the dongle, as on the right half.
+    lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_dsc,
+                        state->split_connected ? LV_SYMBOL_WIFI : LV_SYMBOL_CLOSE);
 
     // Draw WPM
     lv_canvas_draw_rect(canvas, 0, 21, 68, 42, &rect_white_dsc);
@@ -240,6 +224,22 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_battery_state_changed);
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 #endif /* IS_ENABLED(CONFIG_USB_DEVICE_STACK) */
 
+static bool split_status_get_state(const zmk_event_t *eh) {
+    return zmk_split_bt_peripheral_is_connected();
+}
+
+static void split_status_update_cb(bool connected) {
+    struct zmk_widget_status *widget;
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        widget->state.split_connected = connected;
+        draw_top(widget->obj, widget->cbuf, &widget->state);
+    }
+}
+
+ZMK_DISPLAY_WIDGET_LISTENER(widget_split_status, bool,
+                            split_status_update_cb, split_status_get_state)
+ZMK_SUBSCRIPTION(widget_split_status, zmk_split_peripheral_status_changed);
+
 /* Host state and WPM arrive from the dongle over the split BLE link. */
 static void relay_status_update_cb(struct zmk_central_states_changed state) {
     struct zmk_widget_status *widget;
@@ -289,7 +289,9 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 
     sys_slist_append(&widgets, &widget->node);
     widget_battery_status_init();
+    widget_split_status_init();
     widget_relay_status_init();
+    widget->state.split_connected = zmk_split_bt_peripheral_is_connected();
     widget->state.layer_index = 0;
     widget->state.active_profile_index = 0;
     widget->state.selected_endpoint.transport = ZMK_TRANSPORT_BLE;
