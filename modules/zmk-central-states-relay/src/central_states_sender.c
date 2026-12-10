@@ -193,12 +193,23 @@ static void csr_bt_connected(struct bt_conn *conn, uint8_t err) {
             csr_peripherals[i].conn = bt_conn_ref(conn);
             csr_peripherals[i].char_handle = 0;
             LOG_DBG("CSR sender: peripheral connected, slot %d", i);
-            k_work_reschedule(&csr_peripherals[i].discovery_work, K_SECONDS(2));
             return;
         }
     }
 
     LOG_WRN("CSR sender: no free peripheral slot");
+}
+
+static void csr_bt_security_changed(struct bt_conn *conn, bt_security_t level,
+                                    enum bt_security_err err) {
+    struct csr_peripheral_slot *slot = slot_for_conn(conn);
+    if (!slot || err || level < BT_SECURITY_L2) {
+        return;
+    }
+
+    /* ZMK starts its own split GATT discovery at this point. Let it finish
+     * before our optional display-state service discovery begins. */
+    k_work_reschedule(&slot->discovery_work, K_SECONDS(2));
 }
 
 static void csr_bt_disconnected(struct bt_conn *conn, uint8_t reason) {
@@ -217,6 +228,7 @@ static void csr_bt_disconnected(struct bt_conn *conn, uint8_t reason) {
 BT_CONN_CB_DEFINE(csr_conn_callbacks) = {
     .connected = csr_bt_connected,
     .disconnected = csr_bt_disconnected,
+    .security_changed = csr_bt_security_changed,
 };
 
 /* ---- Broadcast current payload to all peripherals ------------------------ */
